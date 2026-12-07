@@ -4,6 +4,10 @@ import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import { AuthProvider } from "./AuthContext";
 import "./styles.css";
+import "./auth.css";
+import "./music.css";
+import "./onboarding.css";
+import "./vyora-ux.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

@@ -1,13 +1,10 @@
-# VV Login — Login & Signup with MongoDB Atlas
+# VYORA
 
-## React + separate frontend/backend structure
+VYORA is a social discovery and music platform built with React, TypeScript, Vite, Express, Bun, MongoDB, and JWT authentication.
 
-The application has been reorganized into:
+## Run locally
 
-- `frontend/` — React, TypeScript and Vite user interface
-- `backend/` — Express, Mongoose and JWT API
-
-Run the services in separate terminals:
+Create a root `.env` file using `.env.example`. Set `MONGODB_URI` and a long random `JWT_SECRET`. Start the API and frontend in separate terminals:
 
 ```powershell
 cd backend
@@ -19,396 +16,67 @@ cd frontend
 bun run dev
 ```
 
-Open `http://localhost:5173`. The frontend proxies `/api` requests to `http://localhost:5000`.
+Open `http://localhost:5173`. Vite proxies `/api` requests to the backend on port `5000`.
 
-A simple example project for students. You will build a web page where a user can:
+Run the TypeScript checks and production build from the repository root:
 
-1. **Sign up** (create an account) — the details are saved in **MongoDB Atlas** (a free cloud database)
-2. **Log in** with their email and password
-3. See a **dashboard** page and **log out**
-
-**What you'll use:** HTML, CSS, **TypeScript**, **Bun**, **Express**, **MongoDB Atlas**, **Mongoose**
-
-> 🟦 **What is TypeScript?** TypeScript is JavaScript with **types**. You write what kind of value something is (`name: string`, `age: number`), and your editor warns you about mistakes *before* you run the code, such as a typo in a field name or a missing value.
-
-> 🥟 **What is Bun?** Bun is a fast JavaScript runtime (like Node.js) that also installs packages (like npm). It **runs TypeScript files directly**, with no extra compile step. It also has handy features built in, such as reading `.env` files and hashing passwords, so we need fewer packages.
-
----
-
-## 📁 Project structure
-
-```
-vv-login/
-├── server.ts          ← Starts the server and connects to MongoDB
-├── models/
-│   └── User.ts        ← What a "User" looks like in the database
-├── routes/
-│   └── auth.ts        ← /api/signup and /api/login logic
-├── shared/
-│   └── types.ts       ← Types used by BOTH the server and the browser
-├── client/            ← Browser code, written in TypeScript
-│   ├── login.ts       ← Login + Signup forms (talks to the server)
-│   └── dashboard.ts   ← Dashboard + logout
-├── public/            ← Files the browser sees
-│   ├── index.html     ← Login + Signup page
-│   ├── dashboard.html ← Page shown after login
-│   └── style.css      ← Styling
-├── .env.example       ← Template for your secret settings
-├── .gitignore         ← Keeps node_modules and .env out of Git
-├── bun.lock           ← Exact package versions (created by bun install)
-├── tsconfig.json      ← TypeScript settings
-└── package.json       ← Project info and dependencies
+```powershell
+bun run typecheck
+bun run build
 ```
 
----
+## Landing page and authentication
 
-## 🖥️ Local server setup (run it on your PC)
+The public landing page is `/`; its Three.js hero is lazy-loaded and uses a locally bundled typeface at `frontend/public/fonts/helvetiker_bold.typeface.json`. The hero falls back to gradient VYORA text on small screens, when reduced motion is requested, or when WebGL is unavailable. The 3D bundle is not loaded on dashboard routes.
 
-You will run the VV Login server **on your own computer**. Your PC is the server, and you open the app in your browser at `http://localhost:3000`. The data is stored online in MongoDB Atlas.
+`/login` and `/signup` both use the existing authentication form and API. Registration and session behavior remain unchanged; the landing page buttons only navigate to those routes.
 
-```
-  Your PC                                            Internet
- ┌──────────────────────────────────────────┐      ┌──────────────────┐
- │  Browser  ──▶  http://localhost:3000      │      │                  │
- │                    │                      │      │  MongoDB Atlas   │
- │                    ▼                      │      │  (your database) │
- │  Terminal: bun start  (VV Login server) ──┼─────▶│                  │
- └──────────────────────────────────────────┘      └──────────────────┘
-```
+## Authentication and account data
 
-### Setup checklist
+The existing `/api/signup` and `/api/login` routes, password hashing, JWT issuance, local session storage, and protected dashboard routes remain in place. New registration fields are stored alongside the legacy `name` and `dept` fields; the additional MongoDB fields are optional, so existing user documents need no migration.
 
-Follow the steps below in order. Tick them off as you go:
+Password reset uses:
 
-| ✔ | Step | What you do | Time |
-|---|------|-------------|------|
-| ☐ | [Step 1](#-step-1--install-the-tools) | Install **Bun** and **VS Code** | 5 min |
-| ☐ | [Step 2](#️-step-2--create-a-free-mongodb-atlas-database) | Create a free **MongoDB Atlas** database and user | 10 min |
-| ☐ | [Step 3](#-step-3--get-the-project-onto-your-pc) | Get the **vv-login** folder onto your PC | 2 min |
-| ☐ | [Step 4](#-step-4--install-the-projects-packages) | Run `bun install` | 1 min |
-| ☐ | [Step 5](#-step-5--add-your-connection-string-env-file) | Create the **`.env`** file with your connection string | 3 min |
-| ☐ | [Step 6](#️-step-6--start-the-server) | Run `bun start` and open **http://localhost:3000** | 1 min |
-| ☐ | [Step 7](#-step-7--try-it-out) | Sign up, log in and check your data in Atlas | 3 min |
+- `POST /api/forgot-password`
+- `POST /api/reset-password`
 
-> ⏱️ **First time:** about 25 minutes. **Every time after that:** just open the folder in VS Code and run `bun start` (Step 6).
-
----
-
-## ✅ Step 1 — Install the tools
-
-| Tool | Why | Get it |
-|------|-----|--------|
-| **Bun** | Runs JavaScript and installs packages | https://bun.sh |
-| **VS Code** | Code editor | https://code.visualstudio.com |
-
-Install Bun from a terminal:
-
-**macOS / Linux:**
-
-```bash
-curl -fsSL https://bun.sh/install | bash
-```
-
-**Windows (PowerShell):**
-
-```bash
-powershell -c "irm bun.sh/install.ps1 | iex"
-```
-
-Close and reopen the terminal, then check it works:
-
-```bash
-bun --version
-```
-
-It should print a version number (for example `1.2.0` or newer).
-
----
-
-## ☁️ Step 2 — Create a free MongoDB Atlas database
-
-1. Go to **https://www.mongodb.com/cloud/atlas/register** and create a free account.
-2. Click **Create** → choose the **Free (M0)** cluster → pick a region close to you → click **Create Deployment**.
-3. **Create a database user** (Atlas asks you right away):
-   - Username: e.g. `student`
-   - Password: click **Autogenerate** and **copy it somewhere safe**
-   - Click **Create Database User**
-4. **Allow network access**:
-   - Left menu → **Network Access** → **Add IP Address**
-   - Click **Allow Access from Anywhere** (`0.0.0.0/0`) → **Confirm**
-   - *(Fine for learning. In a real app, only allow your own server's IP.)*
-5. **Get your connection string**:
-   - Left menu → **Database** (or **Clusters**) → click **Connect** → **Drivers**
-   - Copy the string. It looks like:
-     ```
-     mongodb+srv://USERNAME:PASSWORD@YOUR_CLUSTER.mongodb.net/YOUR_DATABASE<db_password>@cluster0.abcde.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0
-     ```
-
-### 🔐 Forgot your database password?
-
-The database password is **not** your Atlas website login password. It belongs to the **database user** you created in step 3 above. Atlas never shows it again, so if you lost it, set a new one:
-
-1. Go to **https://cloud.mongodb.com** and log in.
-2. Left menu → **Security** → **Database Access**.
-3. Find your user (e.g. `student`) → click **Edit** → **Edit Password**.
-4. Click **Autogenerate Secure Password** → **Copy** (or type your own; letters and numbers only).
-5. Click **Update User** and wait about 30 seconds.
-6. Put the new password in your `.env` file (Step 5).
-
-> No database user yet? On the same page click **Add New Database User** → **Password** → enter a username and password → role **Read and write to any database** → **Add User**.
-
----
-
-## 📂 Step 3 — Get the project onto your PC
-
-Get the `vv-login` folder in **one** of these ways:
-
-- **From a ZIP file** (shared by your teacher): unzip it somewhere easy to find, like `Documents/vv-login`.
-- **From Git** (if the project is in a Git repository):
-  ```bash
-  git clone <repository-url> vv-login
-  ```
-
-Then open it in VS Code:
-
-1. **File → Open Folder…** → choose the `vv-login` folder.
-2. Open the terminal inside VS Code: **View → Terminal** (or press <kbd>Ctrl</kbd> + <kbd>`</kbd>).
-3. Check you're in the right folder. You should see `package.json` when you list the files:
-   - macOS / Linux: `ls`
-   - Windows: `dir`
-
-> 💡 If the folder you received has a `node_modules` folder inside, you can delete it. `bun install` creates a fresh one in the next step.
-
----
-
-## 📦 Step 4 — Install the project's packages
-
-In the VS Code terminal (inside the `vv-login` folder), run:
-
-```bash
-bun install
-```
-
-This reads `package.json` and downloads the packages we need:
-
-| Package | Purpose |
-|---------|---------|
-| `express` | Creates the web server and API routes |
-| `mongoose` | Lets us talk to MongoDB easily (it includes its own types) |
-
-These **dev dependencies** are only used while coding, to check types:
-
-| Package | Purpose |
-|---------|---------|
-| `typescript` | Gives us the `tsc` type checker |
-| `@types/express` | Type information for Express (what `req` and `res` contain) |
-| `@types/bun` | Type information for Bun (`Bun.password`, `Bun.build`, …) |
-
-And these come **built into Bun**, so there's nothing extra to install:
-
-| Bun feature | Purpose |
-|-------------|---------|
-| Runs `.ts` files | No need to compile TypeScript before running |
-| `Bun.password` | Scrambles (hashes) passwords so we never store the real password |
-| `Bun.build` | Turns our browser TypeScript (`client/*.ts`) into JavaScript |
-| Automatic `.env` loading | Reads secret settings from the `.env` file |
-
-> 💡 Starting a project from scratch? You'd run `bun init`, then `bun add express mongoose`, then `bun add -d typescript @types/express @types/bun`.
-
----
-
-## 🔑 Step 5 — Add your connection string (`.env` file)
-
-1. Make a copy of `.env.example` and name it **`.env`** (exactly that, with the dot).
-2. Paste your Atlas connection string into `MONGODB_URI`:
-   - Replace `<db_password>` with your database user's password
-   - Add the database name **`vvlogin`** right after `.net/`
+Reset links contain a cryptographically random, single-use token. Only its SHA-256 hash and a 30-minute expiry are stored in MongoDB. Email delivery uses the Resend API and remains unavailable until these server environment variables are configured:
 
 ```env
-MONGODB_URI=mongodb+srv://USERNAME:PASSWORD@YOUR_CLUSTER.mongodb.net/YOUR_DATABASE
-PORT=3000
+RESEND_API_KEY=your-resend-api-key
+EMAIL_FROM=VYORA <verified-sender@example.com>
+FRONTEND_URL=https://your-frontend.example.com
 ```
 
-> 💡 **Creating the file:** in VS Code, right-click `.env.example` → **Copy**, then right-click the empty space → **Paste**, then right-click the copy → **Rename** → type `.env`. Windows File Explorer can hide the extension and save it as `.env.txt` by mistake, so it's easiest to do this in VS Code.
+Verify the sender/domain in Resend before using password resets. Without these values, the API reports that reset email is not configured; it does not pretend a message was sent. Never commit `.env` or expose provider credentials to the frontend.
 
-> ⚠️ **Never share or upload your `.env` file.** It contains your password. `.gitignore` already keeps it out of Git.
+## VYORA MUSIC and licensing
 
----
+The My Mix page currently presents genre and mood discovery, but playback, catalog search, and recommendations are intentionally disabled until a licensed provider is approved and configured. No tracks or playable URLs are fabricated.
 
-## ▶️ Step 6 — Start the server
+[Jamendo's developer API](https://developer.jamendo.com/v3.0/docs) exposes a Creative Commons catalog. Its [API terms](https://devportal.jamendo.com/api_terms_of_use) require per-item attribution and state that commercial use requires a separate license through Jamendo's licensing team. Before enabling it, register an application, obtain a client ID, secure the appropriate commercial permission, and check each track's license before playback.
 
-In the VS Code terminal, run:
+[Apple Music API](https://developer.apple.com/documentation/applemusicapi) and MusicKit are another route; they require developer credentials, user authorization, and an eligible Apple Music subscription for catalog playback. No provider credentials or music licenses are currently configured.
 
-```bash
-bun start
-```
+## Dashboard integration status
 
-You should see:
+Interest onboarding and preferences are stored per user in MongoDB and personalize the Home, Explore, and My Mix editorial starter content. Profile visibility and optional self-reported listening/mood status are also stored in MongoDB. Music status is private by default and is returned publicly only when the user explicitly enables it; it is not connected to a live music provider.
 
-```
-✅ Connected to MongoDB Atlas
-🚀 VV Login is running at http://localhost:3000
-```
+The initial persistent social API supports:
 
-🎉 **Your local server is running!** Open **http://localhost:3000** in your browser.
+- `GET /api/me/interests` and `PUT /api/me/interests`
+- `PUT /api/me/profile-status`
+- `GET /api/profile/:id` (private profiles return `404` to other accounts)
+- `GET /api/posts` and `POST /api/posts`
+- `GET /api/posts/:id`
+- `DELETE /api/posts/:id` (author only; post and poll-vote deletion run in a MongoDB transaction)
+- `POST /api/posts/:id/poll-votes`
+- `GET /api/search?q=...` (authenticated; returns public profiles, public posts, and public hashtags only)
 
-> ⚠️ **Keep the terminal open.** The server only runs while this terminal is open. If you close it, the website stops working.
+Polls support two to six choices, expiry, aggregated results, and one vote per account enforced by a MongoDB unique index. New posts and polls are persistent. Older browser-local posts, reactions, bookmarks, and collections remain account-scoped in the current browser; likes, comments, follows, media uploads, and AI chat do not yet have backend APIs.
 
-### Stop the server
+Global search excludes private profiles and non-public posts. MongoDB transactions require a replica set (including Atlas); configure a transaction-capable MongoDB deployment to use post deletion.
 
-Click inside the terminal and press <kbd>Ctrl</kbd> + <kbd>C</kbd> (on Mac too, not Cmd). You'll get your terminal prompt back.
+Import `postman/VYORA-Phase-1.postman_collection.json` and `postman/VYORA-Phase-1.postman_environment.json` to run the API checks. Set a disposable test database URL in the backend environment, and provide tokens for two dedicated test users plus the first user's ID in the Postman environment. The authenticated collection creates test posts and a poll, records a vote, and temporarily updates interests/profile settings before restoring the captured preferences. Do not run its write tests against production or personal data.
 
-### Start it again next time
-
-1. Open the `vv-login` folder in VS Code.
-2. **View → Terminal**.
-3. Run `bun start`.
-
-You don't need to run `bun install` or create `.env` again. Those were one-time steps.
-
-### Everyday commands
-
-| Command | What it does |
-|---------|--------------|
-| `bun start` | Start the server |
-| `bun dev` | Start the server, and **restart it automatically** every time you save a server file |
-| `bun run typecheck` | Check the code for TypeScript mistakes |
-| <kbd>Ctrl</kbd> + <kbd>C</kbd> | Stop the server |
-
-> 💡 If you only change files in `client/`, you don't need to restart. Just refresh the browser page, because the server rebuilds them on every request.
-
-### Open it from your phone (optional)
-
-Your phone or another laptop can open the app too, if it's on the **same Wi-Fi** as your PC:
-
-1. Find your PC's local IP address:
-   - **Windows:** run `ipconfig` and look for **IPv4 Address** (e.g. `192.168.1.25`)
-   - **macOS:** run `ipconfig getifaddr en0`
-   - **Linux:** run `hostname -I`
-2. On the phone, open `http://192.168.1.25:3000` (use your own IP).
-3. On Windows, if a **firewall** popup asks about Bun, click **Allow** (Private networks).
-
-> 💡 This only works on the same network. To put the app on the internet for anyone to use, you would need to deploy it to a hosting service. That's a good next project!
-
-### Check your types
-
-Bun runs TypeScript **without** checking the types, so it's fast. To find type mistakes, run:
-
-```bash
-bun run typecheck
-```
-
-No output means no mistakes. 🎉 VS Code also shows the same errors as red squiggly lines while you type.
-
-**Try it:** in `routes/auth.ts`, change `user.name` to `user.nmae` and run `bun run typecheck`. TypeScript tells you `nmae` doesn't exist on a user. Change it back afterwards!
-
----
-
-## 🧪 Step 7 — Try it out
-
-1. Click **Sign Up**, enter a name, email and password → **Create Account**
-2. You'll be switched to **Login** — log in with the same email and password
-3. You'll see the **Dashboard** with your name. Use the profile icon to edit your email or department (confirm with your current password), or log out. Choose **Delete account** and confirm with your password to permanently remove the account.
-
-**See your data in Atlas:** Atlas → **Database** → **Browse Collections** → `vvlogin` → `users`.
-You'll see your user, and the password will look like `$argon2id$v=19$m=65536...` — that's the **hash**, not the real password. 🔒
-
-✅ **Setup complete!** Your local server is working and saving data to MongoDB Atlas.
-
----
-
-## 🏫 Tips for classrooms and labs
-
-- **One Atlas cluster for the whole class?** That works. Give each student their own database name in the connection string so their users don't mix:
-  `...mongodb.net/vvlogin_ravi?retryWrites=true...`, `...mongodb.net/vvlogin_asha?...`
-- **College Wi-Fi blocks MongoDB?** You'll see `timed out` or `ECONNREFUSED`. Try a mobile hotspot, or ask the lab admin to allow outgoing port **27017**.
-- **Lab PCs without admin rights?** The Bun installer installs into your user folder, so it usually doesn't need admin rights.
-- **Two projects on port 3000?** Change `PORT=3001` in `.env` and open `http://localhost:3001`.
-- **Never share `.env`** in chat groups or upload it to GitHub. It contains the database password.
-
----
-
-## 🧠 How it works (the flow)
-
-```
- Browser (index.html + login.ts)           Server (Express)                 MongoDB Atlas
- ────────────────────────────────          ────────────────                 ─────────────
- Page loads
-   └─ GET /js/login.js        ───────────▶ Bun.build turns client/login.ts
-   ◀──────────── JavaScript ───────────────┘  into JavaScript
-
- Fill Sign Up form
-   └─ fetch POST /api/signup  ───────────▶ routes/auth.ts
-                                            • check fields
-                                            • is email already used? ─────▶ findOne()
-                                            • Bun.password.hash(password)
-                                            • save user  ─────────────────▶ users collection
-   ◀──────────── "Signup successful!" ─────┘
-
- Fill Login form
-   └─ fetch POST /api/login   ───────────▶ routes/auth.ts
-                                            • find user by email ─────────▶ findOne()
-                                            • Bun.password.verify(password, hash)
-   ◀──────────── "Welcome back!" + user ───┘
-   └─ save user in localStorage → go to dashboard.html
-```
-
-### Key ideas to understand
-
-- **API route** — a URL the browser sends data to (`/api/signup`, `/api/login`). The server replies with JSON.
-- **Schema / Model** — `models/User.ts` defines the fields every user has: `name`, `email`, `password`.
-- **Password hashing** — `Bun.password.hash()` turns `MyPass123` into a scrambled string. On login, `Bun.password.verify()` checks if the typed password matches the hash. Even if someone sees the database, they can't read the passwords.
-- **`unique: true`** on email — two people cannot register with the same email.
-- **Same error for wrong email or wrong password** — "Invalid email or password". This way, attackers can't find out which emails are registered.
-- **`.env`** — keeps secrets out of your code. Bun loads it automatically when the app starts.
-
-### TypeScript ideas used in this project
-
-| Idea | Example | Where |
-|------|---------|-------|
-| **Type annotation** | `function showMessage(text: string, isSuccess: boolean): void` | `client/login.ts` |
-| **Interface** (the shape of an object) | `interface PublicUser { id: string; name: string; email: string }` | `shared/types.ts` |
-| **Optional field** | `user?: PublicUser` → may be missing | `shared/types.ts` |
-| **Union type** | `string \| null` → a string *or* null | `client/dashboard.ts` |
-| **Generics** (a type inside `< >`) | `new Schema<IUser>(...)`, `getEl<HTMLInputElement>("loginEmail")` | `models/User.ts`, `client/login.ts` |
-| **Typed request / response** | `Request<{}, ApiResponse, Partial<SignupBody>>` | `routes/auth.ts` |
-| **`Partial<T>`** | every field of `T` becomes optional | `routes/auth.ts` |
-| **`import type`** | imports only types, so nothing is added to the final JavaScript | everywhere |
-| **Non-null assertion `!`** | `document.getElementById("logoutBtn")!` → "I'm sure this exists" | `client/dashboard.ts` |
-
-💡 **Why `shared/types.ts`?** The server and the browser both import the same `ApiResponse` and `SignupBody` types. If you rename a field on one side, `bun run typecheck` shows an error on the other side too, so they can't drift apart.
-
-💡 **Why can't the browser load `.ts` files directly?** Browsers only understand JavaScript. So when `index.html` asks for `/js/login.js`, `server.ts` uses `Bun.build` to convert `client/login.ts` into JavaScript and sends that back.
-
----
-
-## 🛠️ Common problems
-
-| Problem | Fix |
-|---------|-----|
-| `bun: command not found` | Bun isn't installed, or the terminal was opened before installing. Close and reopen the terminal (see Step 1). |
-| `MONGODB_URI is missing` | You haven't created the `.env` file, it's named wrong (`.env.txt`, `env`), or you ran `bun start` from a different folder. |
-| `Bun is not defined` / `Unknown file extension ".ts"` | You ran the app with `node` instead of `bun`. Always use `bun start`. |
-| Red squiggles in VS Code but the app runs fine | That's a type error. Bun doesn't check types, but you should still fix it. Run `bun run typecheck` to see the full message. |
-| VS Code says `Cannot find name 'Bun'` | Run `bun install` so `@types/bun` is installed, then reload VS Code (**Cmd/Ctrl+Shift+P → Reload Window**). |
-| Page works but buttons do nothing | The browser code failed to build. Look at the server terminal for the error, and check the browser console (**F12 → Console**). |
-| `bad auth : authentication failed` | Wrong username/password in the connection string. Reset the password (see [Forgot your database password?](#-forgot-your-database-password)). |
-| `Could not connect ... timed out` / `ECONNREFUSED` | Your IP isn't allowed. Atlas → **Network Access** → add `0.0.0.0/0`. Some college/office Wi-Fi blocks MongoDB — try a mobile hotspot. |
-| Password contains `@`, `#`, `/` etc. | These break the URL. Use a password with only letters and numbers, or URL-encode it (`@` → `%40`). |
-| `Cannot find module 'express'` | Run `bun install` inside the `vv-login` folder. |
-| `EADDRINUSE: port 3000` | Something else uses port 3000. Change `PORT=3001` in `.env`. |
-| Page says "Cannot reach the server" / browser shows "This site can't be reached" | The server isn't running. Did you close the terminal or press Ctrl + C? Run `bun start` again. |
-| Phone can't open `http://<your-IP>:3000` | Check the phone is on the same Wi-Fi, you used the right IP, and the firewall allows Bun. Some college Wi-Fi blocks device-to-device connections. |
-| `package.json not found` / `Script not found "start"` | Your terminal is in the wrong folder. Open the `vv-login` folder itself in VS Code (Step 3). |
-
----
-
-## 🚀 Challenges (try these next!)
-
-1. Add a **"Confirm password"** field to the signup form and check both match.
-2. Show the user's **signup date** (`createdAt`) on the dashboard.
-3. Add a **phone number** field to the User model and the form. *(Hint: add it to `IUser`, the schema, `SignupBody` and `PublicUser`, then let `bun run typecheck` tell you what else needs updating.)*
-4. Use **JWT (JSON Web Tokens)** or **express-session** so the server — not just `localStorage` — knows who is logged in.
-5. Add a **"Show password"** 👁️ toggle button.
-
-> ℹ️ **Note for learners:** This project keeps the login state in `localStorage` to stay simple. Real apps use sessions or tokens so the server can protect private pages — that's Challenge 4!
+Music provider accounts, catalog data, playback history, and user playlists are not connected yet.

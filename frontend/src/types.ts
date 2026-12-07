@@ -6,7 +6,79 @@ export interface PublicUser {
   email: string;
   dept: string;
   role: Role;
+  firstName?: string;
+  lastName?: string;
+  dateOfBirth?: string;
   createdAt?: string;
+  interests?: string[];
+  interestsOnboarded?: boolean;
+  profileVisibility?: "public" | "private";
+  showMusicStatus?: boolean;
+  musicStatus?: string;
+  moodStatus?: string;
+}
+
+export interface PollResult {
+  question: string;
+  options: Array<{ text: string; votes: number }>;
+  endsAt: string;
+  totalVotes: number;
+  userVote: number | null;
+  isExpired: boolean;
+}
+
+export interface ApiPost {
+  id: string;
+  author: { id: string; name: string; firstName: string; lastName: string };
+  title: string;
+  content: string;
+  tags: string[];
+  visibility: "public" | "private";
+  createdAt: string;
+  poll?: PollResult;
+}
+
+export interface ApiPostInput {
+  title: string;
+  content: string;
+  tags: string[];
+  visibility: "public" | "private";
+  poll?: { question: string; options: string[]; endsAt: string };
+}
+
+export interface PostApiResponse extends ApiResponse {
+  posts?: ApiPost[];
+  post?: ApiPost;
+}
+
+export interface GlobalSearchApiResponse extends ApiResponse {
+  results?: {
+    people: Array<{ id: string; name: string }>;
+    posts: Array<{
+      id: string;
+      title: string;
+      excerpt: string;
+      tags: string[];
+      authorName: string;
+      createdAt: string;
+    }>;
+    hashtags: string[];
+  };
+}
+
+export interface PublicProfile {
+  id: string;
+  name: string;
+  firstName: string;
+  lastName: string;
+  interests: string[];
+  createdAt?: string;
+  musicStatus?: string;
+  moodStatus: string;
+}
+
+export interface PublicProfileResponse extends ApiResponse {
+  profile?: PublicProfile;
 }
 
 export interface ApiResponse {

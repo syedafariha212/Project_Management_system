@@ -1,0 +1,304 @@
+{
+  "info": {
+    "_postman_id": "46f5298a-116e-4e42-92a5-65a0e2f87a21",
+    "name": "VYORA Phase 1 - Interests, Polls, Profile Status",
+    "description": "Authenticated Phase 1 API checks. Use only with a disposable test database and dedicated test accounts; requests create posts/votes, temporarily update interests and profile settings, then restore the captured preferences.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" },
+    { "key": "token", "value": "" },
+    { "key": "secondToken", "value": "" },
+    { "key": "userId", "value": "" },
+    { "key": "privatePostId", "value": "" },
+    { "key": "pollPostId", "value": "" },
+    { "key": "originalProfileVisibility", "value": "public" },
+    { "key": "originalShowMusicStatus", "value": "false" },
+    { "key": "originalMusicStatus", "value": "" },
+    { "key": "originalMoodStatus", "value": "" },
+    { "key": "originalInterests", "value": "[]" },
+    { "key": "pollEndsAt", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth required",
+      "item": [
+        {
+          "name": "Interests reject missing auth",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/me/interests" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('requires authentication', function () { pm.response.to.have.status(401); });"] } }]
+        },
+        {
+          "name": "Posts reject missing auth",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/posts" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('requires authentication', function () { pm.response.to.have.status(401); });"] } }]
+        },
+        {
+          "name": "Profile status rejects missing auth",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"showMusicStatus\":true}" },
+            "url": "{{baseUrl}}/api/me/profile-status"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('requires authentication', function () { pm.response.to.have.status(401); });"] } }]
+        },
+        {
+          "name": "Public profile API rejects missing auth",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/profile/000000000000000000000000" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('requires authentication', function () { pm.response.to.have.status(401); });"] } }]
+        },
+        {
+          "name": "Poll voting API rejects missing auth",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"optionIndex\":0}" },
+            "url": "{{baseUrl}}/api/posts/000000000000000000000000/poll-votes"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('requires authentication', function () { pm.response.to.have.status(401); });"] } }]
+        }
+      ]
+    },
+    {
+      "name": "Interests",
+      "item": [
+        {
+          "name": "Read own interests",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/me/interests"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('loads interest preferences', function () { pm.response.to.have.status(200); var body = pm.response.json(); pm.expect(body.interests).to.be.an('array'); pm.expect(body).to.have.property('interestsOnboarded'); pm.environment.set('originalInterests', JSON.stringify(body.interests)); });"] } }]
+        },
+        {
+          "name": "Save valid interest selection",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"interests\":[\"Technology\",\"Science\"]}" },
+            "url": "{{baseUrl}}/api/me/interests"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('saves allowlisted interests', function () { pm.response.to.have.status(200); var body = pm.response.json(); pm.expect(body.user.interests).to.eql(['Technology', 'Science']); pm.expect(body.user.interestsOnboarded).to.eql(true); });"] } }]
+        },
+        {
+          "name": "Reject unknown interest",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"interests\":[\"MadeUpTopic\"]}" },
+            "url": "{{baseUrl}}/api/me/interests"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('rejects non-allowlisted interests', function () { pm.response.to.have.status(400); });"] } }]
+        },
+        {
+          "name": "Reject too many interests",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"interests\":[\"Technology\",\"AI\",\"Science\",\"Space\",\"Psychology\",\"Design\",\"Art\",\"Photography\",\"Fashion\",\"Travel\",\"Nature\",\"Business\",\"Movies\"]}" },
+            "url": "{{baseUrl}}/api/me/interests"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('enforces interest limit', function () { pm.response.to.have.status(400); });"] } }]
+        },
+        {
+          "name": "Restore original interests",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"interests\":{{originalInterests}}}" },
+            "url": "{{baseUrl}}/api/me/interests"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('restores original interests', function () { pm.response.to.have.status(200); });"] } }]
+        }
+      ]
+    },
+    {
+      "name": "Profile status and privacy",
+      "item": [
+        {
+          "name": "Read own account and remember privacy settings",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/account/{{userId}}"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('loads own account', function () { pm.response.to.have.status(200); var user = pm.response.json().user; pm.expect(user.id).to.eql(pm.environment.get('userId') || pm.collectionVariables.get('userId')); pm.environment.set('originalProfileVisibility', user.profileVisibility || 'public'); pm.environment.set('originalShowMusicStatus', String(user.showMusicStatus === true)); pm.environment.set('originalMusicStatus', JSON.stringify(user.musicStatus || '')); pm.environment.set('originalMoodStatus', JSON.stringify(user.moodStatus || '')); });"] } }]
+        },
+        {
+          "name": "Update own profile visibility and opt-in status",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"profileVisibility\":\"private\",\"showMusicStatus\":true,\"musicStatus\":\"Test status — self-reported\",\"moodStatus\":\"Testing privacy\"}" },
+            "url": "{{baseUrl}}/api/me/profile-status"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('updates own status settings', function () { pm.response.to.have.status(200); var user = pm.response.json().user; pm.expect(user.profileVisibility).to.eql('private'); pm.expect(user.showMusicStatus).to.eql(true); });"] } }]
+        },
+        {
+          "name": "Reject invalid visibility",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"profileVisibility\":\"everyone\"}" },
+            "url": "{{baseUrl}}/api/me/profile-status"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('rejects invalid visibility', function () { pm.response.to.have.status(400); });"] } }]
+        },
+        {
+          "name": "Private profile is hidden from another account",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{secondToken}}" }],
+            "url": "{{baseUrl}}/api/profile/{{userId}}"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('does not disclose private profile', function () { pm.response.to.have.status(404); });"] } }]
+        },
+        {
+          "name": "Make profile public but disable music sharing",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"profileVisibility\":\"public\",\"showMusicStatus\":false,\"musicStatus\":\"Postman hidden music status\",\"moodStatus\":\"privacy check\"}" },
+            "url": "{{baseUrl}}/api/me/profile-status"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('keeps music sharing disabled', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().user.showMusicStatus).to.eql(false); });"] } }]
+        },
+        {
+          "name": "Public profile hides music when sharing is disabled",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{secondToken}}" }],
+            "url": "{{baseUrl}}/api/profile/{{userId}}"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('does not expose opted-out music status', function () { pm.response.to.have.status(200); var profile = pm.response.json().profile; pm.expect(profile).not.to.have.property('musicStatus'); pm.expect(profile).not.to.have.property('email'); pm.expect(profile).not.to.have.property('dateOfBirth'); pm.expect(profile).not.to.have.property('phone'); });"] } }]
+        },
+        {
+          "name": "Enable music sharing",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"profileVisibility\":\"public\",\"showMusicStatus\":true,\"musicStatus\":\"Postman opt-in status\",\"moodStatus\":\"privacy check\"}" },
+            "url": "{{baseUrl}}/api/me/profile-status"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('explicit opt-in is saved', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().user.showMusicStatus).to.eql(true); });"] } }]
+        },
+        {
+          "name": "Public profile includes opted-in music status",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{secondToken}}" }],
+            "url": "{{baseUrl}}/api/profile/{{userId}}"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('exposes only the opted-in music status', function () { pm.response.to.have.status(200); var profile = pm.response.json().profile; pm.expect(profile.musicStatus).to.eql('Postman opt-in status'); pm.expect(profile).not.to.have.property('email'); pm.expect(profile).not.to.have.property('dateOfBirth'); });"] } }]
+        },
+        {
+          "name": "Restore original profile status",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"profileVisibility\":\"{{originalProfileVisibility}}\",\"showMusicStatus\":{{originalShowMusicStatus}},\"musicStatus\":{{originalMusicStatus}},\"moodStatus\":{{originalMoodStatus}}}" },
+            "url": "{{baseUrl}}/api/me/profile-status"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('restores original profile settings', function () { pm.response.to.have.status(200); });"] } }]
+        }
+      ]
+    },
+    {
+      "name": "Posts and polls",
+      "item": [
+        {
+          "name": "Create a persistent public poll",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.environment.set('pollEndsAt', new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString());"] } },
+            { "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('creates a poll post', function () { pm.response.to.have.status(201); var body = pm.response.json(); pm.expect(body.post.poll.options).to.have.lengthOf(2); pm.environment.set('pollPostId', body.post.id); });"] } }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"title\":\"Postman poll test\",\"content\":\"A disposable integration test poll.\",\"tags\":[\"testing\"],\"visibility\":\"public\",\"poll\":{\"question\":\"Which option should the test select?\",\"options\":[\"First\",\"Second\"],\"endsAt\":\"{{pollEndsAt}}\"}}" },
+            "url": "{{baseUrl}}/api/posts"
+          }
+        },
+        {
+          "name": "Read poll post",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/posts/{{pollPostId}}"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('returns persisted poll', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().post.poll.question).to.eql('Which option should the test select?'); });"] } }]
+        },
+        {
+          "name": "Reject invalid poll expiry",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"content\":\"Invalid poll expiry check\",\"poll\":{\"question\":\"Too late?\",\"options\":[\"Yes\",\"No\"],\"endsAt\":\"2020-01-01T00:00:00.000Z\"}}" },
+            "url": "{{baseUrl}}/api/posts"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('rejects an expired poll at creation', function () { pm.response.to.have.status(400); });"] } }]
+        },
+        {
+          "name": "Reject invalid poll vote option",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"optionIndex\":9}" },
+            "url": "{{baseUrl}}/api/posts/{{pollPostId}}/poll-votes"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('rejects an out-of-range option', function () { pm.response.to.have.status(400); });"] } }]
+        },
+        {
+          "name": "Vote once",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"optionIndex\":0}" },
+            "url": "{{baseUrl}}/api/posts/{{pollPostId}}/poll-votes"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('records the first vote', function () { pm.response.to.have.status(201); pm.expect(pm.response.json().post.poll.userVote).to.eql(0); });"] } }]
+        },
+        {
+          "name": "Reject duplicate vote",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"optionIndex\":1}" },
+            "url": "{{baseUrl}}/api/posts/{{pollPostId}}/poll-votes"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('prevents a second vote from the same user', function () { pm.response.to.have.status(409); });"] } }]
+        },
+        {
+          "name": "Create a private post",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"content\":\"Private Postman access-control check.\",\"visibility\":\"private\"}" },
+            "url": "{{baseUrl}}/api/posts"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('creates private post for owner', function () { pm.response.to.have.status(201); var body = pm.response.json(); pm.expect(body.post.visibility).to.eql('private'); pm.environment.set('privatePostId', body.post.id); });"] } }]
+        },
+        {
+          "name": "Private post is hidden from another account",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{secondToken}}" }],
+            "url": "{{baseUrl}}/api/posts/{{privatePostId}}"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('does not disclose another user private post', function () { pm.response.to.have.status(404); });"] } }]
+        },
+        {
+          "name": "Private post is omitted from another user's feed",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{secondToken}}" }],
+            "url": "{{baseUrl}}/api/posts?limit=50"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('does not leak private posts through feed', function () { pm.response.to.have.status(200); var ids = pm.response.json().posts.map(function (post) { return post.id; }); pm.expect(ids).not.to.include(pm.environment.get('privatePostId') || pm.collectionVariables.get('privatePostId')); });"] } }]
+        }
+      ]
+    }
+  ]
+}

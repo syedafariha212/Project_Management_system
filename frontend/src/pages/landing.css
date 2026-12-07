@@ -1,0 +1,91 @@
+.vyora-landing-loading {
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  background: var(--vy-bg);
+}
+
+.vyora-landing-loading span {
+  color: var(--vy-accent);
+  font-size: clamp(3.5rem, 18vw, 9rem);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.vyora-landing {
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  padding: clamp(24px, 6vw, 80px);
+  background: var(--vy-bg);
+  color: var(--vy-text);
+}
+
+.vyora-landing__content {
+  width: min(52rem, 100%);
+  text-align: center;
+}
+
+.vyora-landing__wordmark {
+  margin: 0 0 24px;
+  color: var(--vy-accent);
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 800;
+  letter-spacing: 0.16em;
+}
+
+.vyora-landing__content h1 {
+  margin: 0;
+  font-size: clamp(2.5rem, 7vw, 5rem);
+  font-weight: 700;
+  letter-spacing: -0.055em;
+  line-height: 1.05;
+}
+
+.vyora-landing__description {
+  max-width: 42rem;
+  margin: 24px auto 0;
+  color: var(--vy-muted);
+  font-size: clamp(1rem, 2vw, 1.2rem);
+  line-height: 1.7;
+}
+
+.vyora-landing__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.vyora-landing__actions button {
+  min-height: 48px;
+  padding: 0 22px;
+  border: 1px solid var(--vy-border);
+  border-radius: 999px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 650;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.vyora-landing__primary {
+  border-color: var(--vy-accent);
+  background: var(--vy-accent);
+  color: var(--vy-on-accent);
+}
+
+.vyora-landing__secondary {
+  background: transparent;
+  color: var(--vy-text);
+}
+
+.vyora-landing__actions button:hover {
+  transform: translateY(-1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vyora-landing__actions button {
+    transition: none;
+  }
+}
